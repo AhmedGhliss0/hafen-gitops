@@ -1,6 +1,6 @@
-# Postgres for hello-api (ADR-0013). Same image as compose.yaml.
-# The password is NOT here: it comes from the Secret `postgres-auth`, created
-# from the command line (kubectl create secret), until Sealed Secrets (item 6).
+# Postgres for hello-api (hafen ADR-0013). Same image as hafen's compose.yaml.
+# The password is NOT here: it comes from the Secret `postgres-auth`, which the
+# Sealed Secrets controller creates from postgres-auth.sealedsecret.yaml (ADR-0015).
 ---
 # Headless Service (clusterIP: None): gives the pod a stable DNS name,
 # `postgres.hafen.svc.cluster.local` (or just `postgres` inside the namespace).
