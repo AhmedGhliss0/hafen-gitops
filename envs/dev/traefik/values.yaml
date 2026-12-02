@@ -17,3 +17,15 @@ ports:
 ingressClass:
   enabled: true
   isDefaultClass: true  # Ingress objects without ingressClassName use Traefik
+
+providers:
+  kubernetesIngress:
+    # Write an address into every Ingress's status (the ADDRESS column), like a
+    # cloud load balancer would. Without it the status stays empty and Argo CD
+    # reports every Ingress (and its app) as "Progressing" forever.
+    # Default (publishedService) copies the address from Traefik's own Service,
+    # but a NodePort Service has none.
+    publishedService:
+      enabled: false
+    ingressEndpoint:
+      ip: 127.0.0.1     # kind publishes the ingress on 127.0.0.1 only
