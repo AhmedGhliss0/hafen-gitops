@@ -1,0 +1,21 @@
+# hello-api in dev, rendered with the chart hafen/deploy/helm/service (apps/hello-api.yaml).
+# Only what differs from the chart defaults.
+# image.tag is updated by CI on every main build of hafen: don't edit it by hand,
+# except to roll back (or `git revert` the CI commit).
+image:
+  repository: ghcr.io/ahmedghliss0/hello-api
+  tag: 67e207a9c1194a13ed88812750b57b64cb1a7a29
+
+env:
+  # No password in the URL: libpq (psycopg) reads PGPASSWORD from the environment.
+  - name: DATABASE_URL
+    value: postgresql://hafen@postgres:5432/hafen
+  - name: PGPASSWORD
+    valueFrom:
+      secretKeyRef: {name: postgres-auth, key: password}
+  - name: DB_POOL_MAX_SIZE
+    value: "5"
+
+ingress:
+  enabled: true
+  host: hello.localhost

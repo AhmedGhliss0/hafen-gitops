@@ -1,0 +1,27 @@
+# hello-api (hafen ADR-0001/0014): the reusable chart from the app repo `hafen`,
+# the environment's values from this repo. CI updates image.tag in the values file.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-api
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/AhmedGhliss0/hafen.git
+      targetRevision: main          # chart changes on main reach dev directly
+      path: deploy/helm/service
+      helm:
+        releaseName: hello-api
+        valueFiles:
+          - $values/envs/dev/hello-api/values.yaml
+    - repoURL: https://github.com/AhmedGhliss0/hafen-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hafen
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

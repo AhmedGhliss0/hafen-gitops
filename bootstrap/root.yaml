@@ -1,0 +1,22 @@
+# The root Application: "app of apps". Apply ONCE by hand after Argo CD is installed:
+#   kubectl apply -f bootstrap/root.yaml
+# It syncs every Application in apps/; those Applications deploy the components.
+# From then on, adding a component = adding a file to apps/ (no kubectl).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/AhmedGhliss0/hafen-gitops.git
+    targetRevision: main
+    path: apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true       # an Application file deleted from apps/ → that Application is deleted
+      selfHeal: true    # manual changes to the Applications are reverted

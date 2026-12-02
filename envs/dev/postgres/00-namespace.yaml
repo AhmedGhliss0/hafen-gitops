@@ -1,0 +1,11 @@
+# Namespace for the Hafen app stack (hello-api + its Postgres), owned by the
+# `postgres` Application. Pod Security `restricted` applies to every pod in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hafen
+  labels:
+    # Pod Security Admission: reject pods that run as root, privileged, etc.
+    # Postgres and hello-api both comply (see their securityContext).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

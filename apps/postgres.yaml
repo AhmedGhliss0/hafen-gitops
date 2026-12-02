@@ -1,0 +1,26 @@
+# Postgres for hello-api (hafen ADR-0013): plain manifests from envs/dev/postgres.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/AhmedGhliss0/hafen-gitops.git
+    targetRevision: main
+    path: envs/dev/postgres
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hafen
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The SealedSecret kind only exists once the sealed-secrets app has installed
+      # its CRD; don't fail the dry-run before that, retry instead.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
