@@ -4,8 +4,7 @@
 # except to roll back (or `git revert` the CI commit).
 image:
   repository: ghcr.io/ahmedghliss0/hello-api
-  tag: 67e207a9c1194a13ed88812750b57b64cb1a7a29
-
+  tag: a7bc0ea9f93a088f706c630abea6f43060fbdc35
 env:
   # No password in the URL: libpq (psycopg) reads PGPASSWORD from the environment.
   - name: DATABASE_URL
@@ -15,7 +14,6 @@ env:
       secretKeyRef: {name: postgres-auth, key: password}
   - name: DB_POOL_MAX_SIZE
     value: "5"
-
 ingress:
   enabled: true
   host: hello.localhost
