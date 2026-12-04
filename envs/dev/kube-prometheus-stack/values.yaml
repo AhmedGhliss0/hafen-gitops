@@ -1,0 +1,83 @@
+# kube-prometheus-stack 94.4.2 on the local kind cluster (hafen ADR-0017).
+# Only the values we change; everything else is the chart default.
+# Used by apps/kube-prometheus-stack.yaml.
+
+# Shorter object names: "kube-prometheus-stack-prometheus" instead of
+# "kube-prometheus-stack-kube-prome-prometheus".
+cleanPrometheusOperatorObjectNames: true
+
+# kind runs etcd, the scheduler, the controller-manager and kube-proxy with
+# their metrics bound to 127.0.0.1 inside the control-plane node, so
+# Prometheus can't reach them. Disable those targets AND their rules,
+# otherwise "TargetDown"/"KubeSchedulerDown" alerts fire forever.
+# (On a managed cloud cluster, EKS/GKE/AKS, these are hidden from you too.)
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeProxy: {enabled: false}
+defaultRules:
+  rules:
+    etcd: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeControllerManager: false
+    kubeProxy: false
+    windows: false
+
+prometheus:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [prometheus.localhost]
+    paths: [/]
+  prometheusSpec:
+    scrapeInterval: 15s          # default 30s; 15s makes the k6 test visible faster
+    evaluationInterval: 15s
+    # By default Prometheus only picks up ServiceMonitors/PrometheusRules that
+    # carry this Helm release's label. `false` = select ALL of them in every
+    # namespace, so hello-api's chart can ship its own ServiceMonitor.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 3d
+    retentionSize: 4GB           # whichever comes first; below the 5Gi disk
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits: {memory: 1536Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 5Gi
+
+alertmanager:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [alertmanager.localhost]
+    paths: [/]
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {memory: 128Mi}
+
+grafana:
+  # Admin login from the SealedSecret in envs/dev/monitoring/ (ADR-0015),
+  # never the chart's well-known default password.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.localhost]
+  # Dashboards and data sources come from git (ConfigMaps picked up by the
+  # sidecar), so Grafana needs no disk: a restarted pod rebuilds itself.
+  persistence:
+    enabled: false
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 384Mi}

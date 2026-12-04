@@ -1,0 +1,46 @@
+# Metrics + alerting (hafen ADR-0017): Prometheus Operator, Prometheus, Alertmanager,
+# Grafana, node-exporter, kube-state-metrics. Three sources:
+#   1. the chart from the prometheus-community Helm repo (pinned),
+#   2. our values from this repo (`$values`),
+#   3. plain manifests for the monitoring namespace (Grafana admin SealedSecret, ...).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.4.2          # Prometheus Operator v0.95.2
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/envs/dev/kube-prometheus-stack/values.yaml
+    - repoURL: https://github.com/AhmedGhliss0/hafen-gitops.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/AhmedGhliss0/hafen-gitops.git
+      targetRevision: main
+      path: envs/dev/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # node-exporter needs hostNetwork/hostPID/hostPath to read the node's own
+    # metrics, which Pod Security "restricted" (our hafen namespace) forbids.
+    # Label the namespace explicitly instead of relying on the cluster default.
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+    syncOptions:
+      - CreateNamespace=true
+      # The operator's CRDs (Prometheus, Alertmanager...) exceed the 256 KiB
+      # annotation limit of client-side apply.
+      - ServerSideApply=true
+      # The SealedSecret can't be dry-run if a CRD isn't known yet on a fresh cluster.
+      - SkipDryRunOnMissingResource=true
